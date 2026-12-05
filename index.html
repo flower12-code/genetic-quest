@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GENETIC QUEST: The Mendel Challenge</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: radial-gradient(circle at 20% 20%, #0a2540, #061525 60%, #000);
+    color:#e8f4ff; min-height:100vh; overflow-x:hidden;
+    background-attachment: fixed;
+  }
+  /* Animasi DNA background */
+  .dna-bg {
+    position: fixed; inset:0; z-index:0; pointer-events:none; opacity:.12;
+    background-image:
+      repeating-linear-gradient(45deg, transparent 0 20px, #4fd1ff33 20px 22px, transparent 22px 44px),
+      repeating-linear-gradient(-45deg, transparent 0 20px, #9b6dff33 20px 22px, transparent 22px 44px);
+    animation: dnaMove 20s linear infinite;
+  }
+  @keyframes dnaMove { to { background-position: 44px 44px, -44px 44px; } }
+
+  .app { position:relative; z-index:1; max-width:1000px; margin:0 auto; padding:20px; }
+
+  /* HEADER */
+  header { text-align:center; margin-bottom:20px; }
+  header h1 {
+    font-size: clamp(1.6rem, 4vw, 2.6rem);
+    background: linear-gradient(90deg,#4fd1ff,#9b6dff,#ff6bd6);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    font-weight:800; letter-spacing:1px;
+    text-shadow:0 0 30px rgba(155,109,255,.4);
+  }
+  header p { color:#8fb6d6; font-style:italic; margin-top:4px; font-size:.95rem; }
+
+  /* STATUS BAR */
+  .statusbar {
+    display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between;
+    background:rgba(255,255,255,.05); border:1px solid #ffffff22;
+    border-radius:14px; padding:12px 16px; margin-bottom:18px;
+    backdrop-filter: blur(8px);
+  }
+  .statusbar .item { display:flex; align-items:center; gap:8px; font-size:.9rem; }
+  .badge { background:#1b3a57; padding:4px 10px; border-radius:20px; font-weight:700; color:#4fd1ff; }
+  .hearts { color:#ff6b8a; letter-spacing:2px; font-size:1.1rem; }
+
+  /* PANEL */
+  .panel {
+    background: rgba(10,30,50,.75);
+    border:1px solid #ffffff1a;
+    border-radius:18px; padding:24px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.5), inset 0 0 60px rgba(79,209,255,.05);
+    backdrop-filter: blur(10px);
+    animation: fadeUp .5s ease;
+  }
+  @keyframes fadeUp { from{opacity:0; transform:translateY(20px);} to{opacity:1; transform:translateY(0);} }
+
+  h2 { color:#4fd1ff; margin-bottom:10px; font-size:1.3rem; }
+  h3 { color:#9b6dff; margin:14px 0 8px; }
+  p { line-height:1.6; color:#c9dcef; }
+
+  /* BUTTONS */
+  .btn {
+    background: linear-gradient(135deg,#4fd1ff,#9b6dff);
+    color:#04121f; border:none; padding:12px 22px; border-radius:12px;
+    font-weight:800; cursor:pointer; font-size:.95rem; transition:.2s;
+    box-shadow: 0 6px 20px rgba(79,209,255,.35);
+  }
+  .btn:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(155,109,255,.5); }
+  .btn:active { transform:translateY(0); }
+  .btn.ghost { background:transparent; border:2px solid #4fd1ff; color:#4fd1ff; box-shadow:none; }
+  .btn.ghost:hover { background:#4fd1ff22; }
+  .btn.warn { background:linear-gradient(135deg,#ff6bd6,#ff6b8a); color:#1a0010; }
+  .btn-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+
+  /* MENU MISI */
+  .missions { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-top:16px; }
+  .mission-card {
+    background:linear-gradient(160deg,#0e2a44,#0a1c30);
+    border:1px solid #4fd1ff33; border-radius:16px; padding:18px;
+    cursor:pointer; transition:.25s; position:relative; overflow:hidden;
+  }
+  .mission-card:hover { transform:translateY(-4px); border-color:#4fd1ff; box-shadow:0 8px 30px rgba(79,209,255,.25); }
+  .mission-card.locked { opacity:.4; cursor:not-allowed; filter:grayscale(1); }
+  .mission-card.done { border-color:#4dffa1; box-shadow:0 0 24px rgba(77,255,161,.25); }
+  .mission-card .num { font-size:2rem; font-weight:900; color:#4fd1ff55; position:absolute; top:6px; right:12px; }
+  .mission-card h4 { font-size:1.05rem; margin-bottom:6px; color:#e8f4ff; }
+  .mission-card small { color:#8fb6d6; font-size:.8rem; }
+  .mission-card .check { position:absolute; bottom:10px; right:12px; color:#4dffa1; font-size:1.3rem; }
+
+  /* KUIS OPSI */
+  .options { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .option {
+    background:#0e2a44; border:2px solid #ffffff22; border-radius:12px;
+    padding:14px 16px; cursor:pointer; transition:.2s; color:#e8f4ff;
+    text-align:left; font-size:.95rem;
+  }
+  .option:hover { border-color:#4fd1ff; background:#12354f; }
+  .option.correct { background:#0d3a24; border-color:#4dffa1; animation: pulseG .5s; }
+  .option.wrong { background:#3a0d1a; border-color:#ff6b8a; animation: shake .4s; }
+  @keyframes pulseG { 0%{transform:scale(1);} 50%{transform:scale(1.03);} 100%{transform:scale(1);} }
+  @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
+
+  /* SEGITIGA PUNNETT INTERAKTIF */
+  .punnett {
+    display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
+    max-width:360px; margin:16px auto; 
+  }
+  .pcell {
+    aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+    font-weight:800; border-radius:10px; font-size:1.2rem;
+    background:#0e2a44; border:2px solid #ffffff22; transition:.25s;
+  }
+  .pcell.head { background:#1b3a57; color:#4fd1ff; border-color:#4fd1ff55; }
+  .pcell.drop { border-style:dashed; border-color:#4fd1ff; cursor:pointer; }
+  .pcell.drop:hover { background:#12354f; transform:scale(1.05); }
+  .pcell.filled { background:linear-gradient(135deg,#1b3a57,#9b6dff33); color:#fff; border-color:#9b6dff; }
+  .pcell.correct-fill { background:#0d3a24 !important; border-color:#4dffa1 !important; color:#4dffa1; }
+  .pcell.wrong-fill { background:#3a0d1a !important; border-color:#ff6b8a !important; color:#ff6b8a; }
+
+  /* DRAG GAMETES */
+  .gametes { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:12px 0; }
+  .gamete {
+    background:linear-gradient(135deg,#4fd1ff,#9b6dff); color:#04121f;
+    padding:10px 18px; border-radius:10px; font-weight:800; cursor:grab;
+    box-shadow:0 4px 14px rgba(79,209,255,.35); transition:.2s; user-select:none;
+  }
+  .gamete:hover { transform:translateY(-3px) scale(1.05); }
+  .gamete.used { opacity:.25; pointer-events:none; text-decoration:line-through; }
+
+  /* DRAG RATIO INTERAKTIF */
+  .drag-pool { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin:16px 0; }
+  .drag-item {
+    padding:12px 18px; border-radius:12px; font-weight:800; cursor:grab; user-select:none;
+    background:linear-gradient(135deg,#1b3a57,#0e2a44); border:2px solid #4fd1ff55;
+    color:#4fd1ff; transition:.2s;
+  }
+  .drag-item:hover { transform:translateY(-3px); }
+  .drag-item.used { opacity:.2; pointer-events:none; }
+  .drop-zones { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin-top:10px; }
+  .zone {
+    min-width:130px; min-height:90px; border:2px dashed #4fd1ff55; border-radius:14px;
+    padding:12px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:#0a1c3055; transition:.25s;
+  }
+  .zone.over { border-color:#4fd1ff; background:#12354f; }
+  .zone .label { font-size:.8rem; color:#8fb6d6; margin-bottom:6px; text-align:center;}
+  .zone .slot { min-height:36px; display:flex; align-items:center; justify-content:center; font-weight:800; color:#4dffa1;}
+  .zone.correct { border-color:#4dffa1; background:#0d3a2455; }
+  .zone.wrong { border-color:#ff6b8a; background:#3a0d1a55; }
+
+  /* KLASIFIKASI SIFAT */
+  .trait-pool { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+  .trait {
+    padding:10px 14px; border-radius:10px; background:#1b3a57; border:2px solid #ffffff22;
+    cursor:grab; font-size:.9rem; font-weight:600; transition:.2s;
+  }
+  .trait:hover { transform:scale(1.04); border-color:#4fd1ff; }
+  .trait.used { opacity:.2; pointer-events:none; }
+  .bins { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+  .bin {
+    min-height:140px; border:2px dashed #9b6dff55; border-radius:14px; padding:12px;
+    background:#0a1c3055; transition:.25s;
+  }
+  .bin.over { border-color:#9b6dff; background:#1a1040; }
+  .bin.correct { border-color:#4dffa1; background:#0d3a2455; }
+  .bin.wrong { border-color:#ff6b8a; background:#3a0d1a55; }
+  .bin h4 { color:#9b6dff; font-size:.9rem; margin-bottom:8px; }
+  .bin .trait { cursor:default; margin:4px; display:inline-block; }
+
+  /* FEEDBACK & TOAST */
+  .feedback {
+    margin-top:14px; padding:12px 16px; border-radius:12px; font-size:.92rem;
+    display:none; line-height:1.5;
+  }
+  .feedback.show { display:block; animation:fadeUp .3s; }
+  .feedback.ok { background:#0d3a2444; border-left:4px solid #4dffa1; color:#b9ffe0; }
+  .feedback.no { background:#3a0d1a44; border-left:4px solid #ff6b8a; color:#ffc9d5; }
+  .feedback.info { background:#1b3a5744; border-left:4px solid #4fd1ff; color:#c9e8ff; }
+
+  .toast {
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(100px);
+    background:#0d3a24; color:#4dffa1; padding:14px 24px; border-radius:12px;
+    font-weight:700; border:1px solid #4dffa1; opacity:0; transition:.35s; z-index:100;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.bad { background:#3a0d1a; color:#ff6b8a; border-color:#ff6b8a; }
+
+  /* PROGRESS */
+  .progress { height:8px; background:#0e2a44; border-radius:10px; overflow:hidden; margin-top:8px;}
+  .progress > div { height:100%; background:linear-gradient(90deg,#4fd1ff,#9b6dff); transition:.5s; width:0;}
+
+  /* SERTIFIKAT */
+  .certificate {
+    text-align:center; padding:36px 20px;
+    background:linear-gradient(160deg,#0e2a44,#0a1c30);
+    border:3px double #4fd1ff; border-radius:20px; margin-top:16px;
+    box-shadow:0 0 50px rgba(79,209,255,.2);
+  }
+  .certificate h2 { font-size:2rem; color:#4fd1ff; margin-bottom:6px; }
+  .certificate .name { font-size:1.6rem; font-weight:900; color:#9b6dff; margin:14px 0; letter-spacing:2px; }
+  .certificate .medal { font-size:4rem; margin:10px 0; animation: float 2s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
+
+  @media(max-width:500px){
+    .bins { grid-template-columns:1fr; }
+    .panel { padding:18px; }
+  }
+  .hidden { display:none !important; }
+  .center { text-align:center; }
+  .muted { color:#8fb6d6; font-size:.85rem; }
+  .hint { background:#1b3a5744; border-left:3px solid #9b6dff; padding:10px 14px; border-radius:8px; font-size:.85rem; color:#c9b6ff; margin:10px 0;}
+</style>
+</head>
+<body>
+<div class="dna-bg"></div>
+<div class="app">
+
+  <header>
+    <h1>🧬 GENETIC QUEST</h1>
+    <p>The Mendel Challenge — "Decode the Genes, Discover the Inheritance!"</p>
+  </header>
+
+  <!-- STATUS BAR -->
+  <div class="statusbar" id="statusbar">
+    <div class="item">🎯 Skor: <span class="badge" id="scoreDisplay">0</span></div>
+    <div class="item">❤️ Nyawa: <span class="hearts" id="heartsDisplay">❤️❤️❤️</span></div>
+    <div class="item">🏅 Misi: <span class="badge" id="missionDisplay">0/6</span></div>
+  </div>
+
+  <div id="gameArea"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   STATE GAME
+   ============================================================ */
+const game = {
+  score: 0,
+  lives: 3,
+  completed: new Set(),
+  currentMission: null,
+  playerName: ""
+};
+
+const MISSIONS = [
+  { id:1, title:"Misi 1: Klasifikasi Sifat", desc:"Bedakan sifat dominan & resesif", type:"classify" },
+  { id:2, title:"Misi 2: Simulasi Persilangan", desc:"Bentuk gamet dari genotipe", type:"gamete" },
+  { id:3, title:"Misi 3: Papan Punnett", desc:"Isi kotak persilangan", type:"punnett" },
+  { id:4, title:"Misi 4: Rasio Fenotipe", desc:"Hitung perbandingan hasil", type:"ratio" },
+  { id:5, title:"Misi 5: Analisis Kasus", desc:"Selesaikan studi kasus", type:"quiz" },
+  { id:6, title:"Misi 6: Tantangan Mendel", desc:"Uji pemahaman akhir", type:"quiz" }
+];
+
+/* ============================================================
+   UTIL
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const gameArea = () => $("#gameArea");
+
+function toast(msg, bad=false) {
+  const t = $("#toast");
+  t.textContent = msg; t.className = "toast show" + (bad?" bad":"");
+  setTimeout(()=> t.className = "toast" + (bad?" bad":""), 2200);
+}
+
+function updateStatus() {
+  $("#scoreDisplay").textContent = game.score;
+  $("#heartsDisplay").textContent = "❤️".repeat(game.lives) || "💀";
+  $("#missionDisplay").textContent = game.completed.size + "/6";
+}
+
+function addScore(n) { game.score += n; updateStatus(); }
+
+function loseLife() {
+  game.lives--;
+  if (game.lives < 0) game.lives = 0;
+  updateStatus();
+  if (game.lives === 0) setTimeout(gameOver, 400);
+}
+
+function gameOver() {
+  gameArea().innerHTML = `
+    <div class="panel center">
+      <h2>💔 Nyawa Habis!</h2>
+      <p style="margin:12px 0">Kamu kehabisan nyawa di laboratorium genetika. Jangan menyerah, peneliti sejati belajar dari kesalahan!</p>
+      <div class="btn-row" style="justify-content:center">
+        <button class="btn" onclick="resetGame()">🔄 Coba Lagi</button>
+      </div>
+    </div>`;
+}
+
+function resetGame() {
+  game.score = 0; game.lives = 3; game.completed.clear();
+  updateStatus(); renderMenu();
+}
+
+/* ============================================================
+   MENU UTAMA
+   ============================================================ */
+function renderMenu() {
+  game.currentMission = null;
+  const cards = MISSIONS.map(m => {
+    const done = game.completed.has(m.id);
+    const locked = m.id > 1 && !game.completed.has(m.id-1);
+    return `
+      <div class="mission-card ${done?'done':''} ${locked?'locked':''}"
+           onclick="${locked?'':`startMission(${m.id})`}">
+        <span class="num">${m.id}</span>
+        <h4>${m.title}</h4>
+        <small>${m.desc}</small>
+        ${done?'<span class="check">✔</span>':''}
+        ${locked?'<small style="color:#ff6b8a;display:block;margin-top:8px">🔒 Selesaikan misi sebelumnya</small>':''}
+      </div>`;
+  }).join("");
+
+  const allDone = game.completed.size === 6;
+
+  gameArea().innerHTML = `
+    <div class="panel">
+      <h2>🔬 Selamat Datang di Laboratorium Genetika</h2>
+      <p>Kamu adalah <b>peneliti muda</b> yang harus menyelesaikan <b>6 misi</b> untuk memperoleh gelar 
+      <b style="color:#9b6dff">Genetic Master</b>. Setiap misi punya tantangan berbeda. 
+      Kamu punya <b>3 nyawa</b> — gunakan dengan bijak!</p>
+      <div class="hint">💡 Petunjuk: Setiap jawaban salah mengurangi 1 nyawa. Skor tinggi = gelar lebih bergengsi.</div>
+      <div class="progress"><div style="width:${(game.completed.size/6)*100}%"></div></div>
+      <div class="missions">${cards}</div>
+      ${allDone ? `<div class="btn-row"><button class="btn warn" onclick="showCertificate()">🏆 Ambil Gelar Genetic Master</button></div>` : ''}
+    </div>`;
+}
+
+/* ============================================================
+   WRAPPER MISI
+   ============================================================ */
+function missionShell(contentHTML, missionNum) {
+  gameArea().innerHTML = `
+    <div class="panel">
+      <div class="btn-row" style="margin-bottom:12px">
+        <button class="btn ghost" onclick="renderMenu()">← Menu</button>
+      </div>
+      <h2>${MISSIONS[missionNum-1].title}</h2>
+      <p class="muted">${MISSIONS[missionNum-1].desc}</p>
+      ${contentHTML}
+    </div>`;
+}
+
+function completeMission(id, bonus=0) {
+  if (!game.completed.has(id)) {
+    game.completed.add(id);
+    addScore(50 + bonus);
+    toast(`✅ Misi ${id} selesai! +${50+bonus} poin`);
+  }
+  updateStatus();
+  setTimeout(renderMenu, 1200);
+}
+
+function startMission(id) { game.currentMission = id; MISSIONS[id-1].render(); }
+
+/* ============================================================
+   MISI 1: KLASIFIKASI SIFAT DOMINAN/RESESIF
+   ============================================================ */
+MISSIONS[0].render = function() {
+  const traits = [
+    { text:"Mata cokelat", type:"dom" },
+    { text:"Mata biru", type:"res" },
+    { text:"Rambut keriting", type:"dom" },
+    { text:"Rambut lurus", type:"res" },
+    { text:"Lidah menggulung", type:"dom" },
+    { text:"Lidah tidak menggulung", type:"res" },
+    { text:"Hidung mancung", type:"dom" },
+    { text:"Lesung pipi", type:"dom" }
+  ];
+  const shuffled = traits.sort(()=>Math.random()-0.5);
+
+  const html = `
+    <div class="hint">🎯 Seret setiap sifat ke kotak yang tepat! Ingat: sifat <b>dominan</b> menutupi sifat <b>resesif</b>.</div>
+    <div class="trait-pool" id="traitPool">
+      ${shuffled.map((t,i)=>`<div class="trait" draggable="true" data-type="${t.type}" data-idx="${i}">${t.text}</div>`).join("")}
+    </div>
+    <div class="bins">
+      <div class="bin" id="binDom"><h4>🟢 SIFAT DOMINAN</h4><div class="binContent"></div></div>
+      <div class="bin" id="binRes"><h4>🔴 SIFAT RESESIF</h4><div class="binContent"></div></div>
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div class="btn-row">
+      <button class="btn" id="checkBtn" onclick="checkClassify()">✔ Periksa Jawaban</button>
+    </div>`;
+  missionShell(html, 1);
+  setupDragClassify();
+};
+
+let classifyState = { dom:[], res:[], wrong:0, total:8 };
+function setupDragClassify() {
+  classifyState = { dom:[], res:[], wrong:0, total:8 };
+  document.querySelectorAll(".trait").forEach(el => {
+    el.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", el.dataset.idx);
+      e.dataTransfer.setData("type", el.dataset.type);
+    });
+  });
+  const bins = [
+    { el:$("#binDom"), bucket:"dom" },
+    { el:$("#binRes"), bucket:"res" }
+  ];
+  bins.forEach(({el,bucket}) => {
+    el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("over"); });
+    el.addEventListener("dragleave", () => el.classList.remove("over"));
+    el.addEventListener("drop", e => {
+      e.preventDefault(); el.classList.remove("over");
+      const idx = e.dataTransfer.getData("text/plain");
+      const type = e.dataTransfer.getData("type");
+      const dragged = document.querySelector(`.trait[data-idx="${idx}"]`);
+      if (!dragged || dragged.classList.contains("used")) return;
+      // validasi langsung
+      const correct = (bucket === "dom" && type === "dom") || (bucket === "res" && type === "res");
+      if (!correct) { classifyState.wrong++; dragged.classList.add("used"); toast("❌ Salah tempat!", true); loseLife(); }
+      else { dragged.classList.add("used"); }
+      // pindahkan visual
+      const clone = dragged.cloneNode(true);
+      clone.classList.remove("used"); clone.draggable = false;
+      clone.classList.add(correct?"correct-fill":"wrong-fill");
+      if (correct) clone.style.background="#0d3a24"; else clone.style.background="#3a0d1a";
+      el.querySelector(".binContent").appendChild(clone);
+      if (bucket==="dom") classifyState.dom.push(type); else classifyState.res.push(type);
+    });
+  });
+}
+function checkClassify() {
+  const remaining = document.querySelectorAll(".trait:not(.used)").length;
+  if (remaining > 0) { toast("Masih ada sifat yang belum diklasifikasi!", true); return; }
+  if (classifyState.wrong === 0) {
+    completeMission(1, 20);
+  } else {
+    toast("Ada jawaban salah, coba lagi dari awal.", true);
+    setTimeout(()=> MISSIONS[0].render(), 1500);
+  }
+}
+
+/* ============================================================
+   MISI 2: BENTUK GAMET DARI GENOTIPE
+   ============================================================ */
+MISSIONS[1].render = function() {
+  const cases = [
+    { genotipe:"AaBb", gametes:["AB","Ab","aB","ab"] },
+    { genotipe:"AABb", gametes:["AB","Ab"] },
+    { genotipe:"Aa", gametes:["A","a"] }
+  ];
+  const c = cases[Math.floor(Math.random()*cases.length)];
+  // sediakan beberapa pilihan (benar + distraktor)
+  const allPool = ["AB","Ab","aB","ab","AA","Bb","Aa","aB"].filter(g => g.length===c.gametes[0].length);
+  const distract = allPool.filter(g=>!c.gametes.includes(g));
+  const pool = [...c.gametes, ...distract.slice(0, Math.min(4, distract.length))].sort(()=>Math.random()-0.5);
+
+  const html = `
+    <div class="hint">🧪 Genotipe <b>${c.genotipe}</b> akan membentuk gamet. Klik gamet yang benar (bisa lebih dari satu)!</div>
+    <div style="text-align:center;font-size:2rem;font-weight:900;color:#4fd1ff;margin:10px 0;letter-spacing:3px">${c.genotipe}</div>
+    <div class="gametes" id="gametePool">
+      ${pool.map((g,i)=>`<div class="gamete" data-g="${g}" onclick="pickGamete(this,'${g}',${JSON.stringify(c.gametes).replace(/"/g,'&quot;')})">${g}</div>`).join("")}
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div class="btn-row">
+      <button class="btn" onclick="checkGametes()">✔ Periksa</button>
+    </div>`;
+  missionShell(html, 2);
+  window.__gameteCorrect = c.gametes;
+  window.__gametePicked = new Set();
+};
+function pickGamete(el, g, correctList) {
+  if (el.classList.contains("used")) return;
+  const correct = window.__gameteCorrect.includes(g);
+  if (correct) {
+    el.classList.add("used");
+    window.__gametePicked.add(g);
+  } else {
+    el.classList.add("used");
+    toast("❌ Gamet salah!", true);
+    loseLife();
+  }
+}
+function checkGametes() {
+  if (window.__gametePicked.size < window.__gameteCorrect.length) {
+    toast("Masih ada gamet benar yang belum dipilih!", true); return;
+  }
+  const allCorrect = window.__gameteCorrect.every(g => window.__gametePicked.has(g));
+  if (allCorrect) completeMission(2, 25);
+  else { toast("Belum lengkap!", true); }
+}
+
+/* ============================================================
+   MISI 3: PUNNETT INTERAKTIF
+   ============================================================ */
+MISSIONS[2].render = function() {
+  // Persilangan Aa x Aa
+  const gametes = ["A","a"];
+  // punnett grid: header col: A, a ; header row: A, a ; isi 4 kotak
+  const answers = [["AA","Aa"],["Aa","aa"]];
+  let wrongCount = 0;
+
+  const html = `
+    <div class="hint">🧩 Lengkapi kotak Punnett untuk persilangan <b>Aa × Aa</b>. Seret gamet ke sel yang kosong!</div>
+    <div class="gametes">
+      ${["AA","Aa","aa"].map(g=>`<div class="gamete" draggable="true" data-g="${g}" id="drag-${g}">${g}</div>`).join("")}
+    </div>
+    <div style="font-size:.8rem;color:#8fb6d6;text-align:center;margin:6px">↓ Gunakan gamet di atas: AA, Aa, aa (boleh dipakai berulang)</div>
+    <div class="punnett" id="punnett">
+      <div class="pcell head">×</div>
+      <div class="pcell head">A</div>
+      <div class="pcell head">a</div>
+      <div class="pcell head">A</div>
+      <div class="pcell drop" data-i="0" data-j="0"></div>
+      <div class="pcell drop" data-i="0" data-j="1"></div>
+      <div class="pcell head">a</div>
+      <div class="pcell drop" data-i="1" data-j="0"></div>
+      <div class="pcell drop" data-i="1" data-j="1"></div>
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div class="btn-row">
+      <button class="btn" onclick="checkPunnett()">✔ Periksa Kotak</button>
+      <button class="btn ghost" onclick="resetPunnett()">↺ Reset</button>
+    </div>`;
+  missionShell(html, 3);
+  window.__punnettAnswers = answers;
+  window.__punnettWrong = 0;
+  setupPunnettDnD();
+};
+function setupPunnettDnD() {
+  document.querySelectorAll(".gamete[draggable]").forEach(g => {
+    g.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", g.dataset.g);
+      e.dataTransfer.setData("srcId", g.id);
+    });
+  });
+  document.querySelectorAll(".pcell.drop").forEach(cell => {
+    cell.addEventListener("dragover", e => { e.preventDefault(); cell.style.borderColor="#4fd1ff"; });
+    cell.addEventListener("dragleave", () => { cell.style.borderColor=""; });
+    cell.addEventListener("drop", e => {
+      e.preventDefault();
+      const g = e.dataTransfer.getData("text/plain");
+      cell.textContent = g;
+      cell.classList.add("filled");
+      cell.classList.remove("correct-fill","wrong-fill");
+      cell.style.borderColor="";
+    });
+    // klik untuk mobile
+    cell.addEventListener("click", () => {
+      if (!cell.textContent) {
+        cell.textContent = prompt("Masukkan gamet untuk kotak ini (AA / Aa / aa):") || "";
+        if (cell.textContent) cell.classList.add("filled");
+      }
+    });
+  });
+}
+function checkPunnett() {
+  const cells = document.querySelectorAll(".pcell.drop");
+  let ok = 0, total = 4;
+  cells.forEach(cell => {
+    const i = +cell.dataset.i, j = +cell.dataset.j;
+    const correct = window.__punnettAnswers[i][j];
+    const val = cell.textContent.trim();
+    if (val === correct) { cell.classList.add("correct-fill"); cell.classList.remove("wrong-fill"); ok++; }
+    else { cell.classList.add("wrong-fill"); cell.classList.remove("correct-fill"); }
+  });
+  if (ok === total) completeMission(3, 30);
+  else { toast(`Benar ${ok}/${total}. Coba lagi!`, true); loseLife(); }
+}
+function resetPunnett() { MISSIONS[2].render(); }
+
+/* ============================================================
+   MISI 4: RASIO FENOTIPE (DRAG KE ZONA)
+   ============================================================ */
+MISSIONS[3].render = function() {
+  // Persilangan AaBb x AaBb -> fenotipe 9:3:3:1
+  const zones = [
+    { key:"dom-dom", label:"Dominan-Dominan", value:"9" },
+    { key:"dom-res", label:"Dominan-Resesif", value:"3" },
+    { key:"res-dom", label:"Resesif-Dominan", value:"3" },
+    { key:"res-res", label:"Resesif-Resesif", value:"1" }
+  ];
+  const pool = ["9","3","3","1","6","2"].sort(()=>Math.random()-0.5);
+
+  const html = `
+    <div class="hint">📊 Persilangan <b>AaBb × AaBb</b> menghasilkan 16 kombinasi. Seret rasio yang benar ke setiap kategori fenotipe!</div>
+    <div class="drag-pool" id="ratioPool">
+      ${pool.map((v,i)=>`<div class="drag-item" draggable="true" data-v="${v}" data-idx="${i}">${v}</div>`).join("")}
+    </div>
+    <div class="drop-zones">
+      ${zones.map(z=>`
+        <div class="zone" data-key="${z.key}" data-correct="${z.value}">
+          <div class="label">${z.label}</div>
+          <div class="slot"></div>
+        </div>`).join("")}
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div class="btn-row">
+      <button class="btn" onclick="checkRatio()">✔ Periksa</button>
+    </div>`;
+  missionShell(html, 4);
+  setupRatioDnD();
+};
+function setupRatioDnD() {
+  document.querySelectorAll(".drag-item").forEach(it => {
+    it.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", it.dataset.v);
+      e.dataTransfer.setData("idx", it.dataset.idx);
+    });
+  });
+  document.querySelectorAll(".zone").forEach(z => {
+    z.addEventListener("dragover", e => { e.preventDefault(); z.classList.add("over"); });
+    z.addEventListener("dragleave", () => z.classList.remove("over"));
+    z.addEventListener("drop", e => {
+      e.preventDefault(); z.classList.remove("over");
+      const v = e.dataTransfer.getData("text/plain");
+      const idx = e.dataTransfer.getData("idx");
+      const item = document.querySelector(`.drag-item[data-idx="${idx}"]`);
+      if (!item || item.classList.contains("used")) return;
+      const slot = z.querySelector(".slot");
+      if (slot.textContent) { // kembalikan yg lama
+        const old = slot.textContent;
+        document.querySelectorAll(".drag-item.used").forEach(u => { if (u.dataset.v===old) u.classList.remove("used"); });
+      }
+      item.classList.add("used");
+      slot.textContent = v;
+    });
+  });
+}
+function checkRatio() {
+  let allOk = true;
+  document.querySelectorAll(".zone").forEach(z => {
+    const correct = z.dataset.correct;
+    const slot = z.querySelector(".slot");
+    const val = slot.textContent.trim();
+    if (val === correct) { z.classList.add("correct"); z.classList.remove("wrong"); }
+    else { z.classList.add("wrong"); z.classList.remove("correct"); allOk = false; }
+  });
+  if (allOk) completeMission(4, 30);
+  else { toast("Ada rasio yang belum tepat!", true); loseLife(); }
+}
+
+/* ============================================================
+   MISI 5 & 6: KUIS / STUDI KASUS
+   ============================================================ */
+const QUIZ5 = [
+  {
+    q:"Seorang pria bergolongan darah A heterozigot (IAi) menikah dengan wanita bergolongan darah B heterozigot (IBi). Kemungkinan golongan darah anak mereka adalah...",
+    opts:["Hanya A dan B","A, B, AB, dan O","Hanya AB","A dan AB saja"],
+    ans:1,
+    exp:"Persilangan IAi × IBi menghasilkan 4 kemungkinan: IAIB (AB), IAi (A), IBi (B), dan ii (O). Jadi semua golongan darah mungkin muncul."
+  },
+  {
+    q:"Pada persilangan monohibrid antara dua individu heterozigot (Aa × Aa), perbandingan fenotipe keturunannya adalah...",
+    opts:["1 : 1","3 : 1","1 : 2 : 1","9 : 3 : 3 : 1"],
+    ans:1,
+    exp:"Aa × Aa menghasilkan genotipe 1 AA : 2 Aa : 1 aa. Karena A dominan, fenotipe dominan : resesif = 3 : 1."
+  },
+  {
+    q:"Warna bunga merah (M) dominan terhadap putih (m). Jika tanaman merah heterozigot disilangkan dengan tanaman putih, hasilnya...",
+    opts:["Semua merah","Semua putih","50% merah, 50% putih","75% merah, 25% putih"],
+    ans:2,
+    exp:"Mm × mm → Mm (merah) dan mm (putih) dengan perbandingan 1:1 atau 50%:50%."
+  }
+];
+const QUIZ6 = [
+  {
+    q:"Seorang petani menyilangkan tanaman tinggi heterozigot (Tt) dengan tanaman pendek (tt). Berapa persen kemungkinan anaknya berbatang pendek?",
+    opts:["0%","25%","50%","75%"],
+    ans:2,
+    exp:"Tt × tt → 50% Tt (tinggi), 50% tt (pendek)."
+  },
+  {
+    q:"Mengapa sifat resesif bisa muncul kembali pada generasi cucu meskipun tidak tampak pada anak?",
+    opts:["Karena gen resesif menghilang lalu muncul lagi","Karena gen resesif dapat 'tersembunyi' pada individu heterozigot","Karena mutasi gen","Karena pengaruh lingkungan"],
+    ans:1,
+    exp:"Individu heterozigot (Aa) membawa gen resesif tanpa menampakkannya. Jika dua heterozigot menikah, keturunannya bisa homozigot resesif (aa) dan sifat itu muncul kembali."
+  },
+  {
+    q:"Hukum Mendel II (Independent Assortment) menjelaskan bahwa...",
+    opts:["Gen terpisah saat pembentukan gamet","Gen berbeda diwariskan secara bebas satu sama lain","Fenotipe ditentukan lingkungan","Sifat dominan selalu menang"],
+    ans:1,
+    exp:"Hukum II Mendel menyatakan bahwa alel dari gen berbeda diwariskan secara bebas/independen, menghasilkan variasi kombinasi baru."
+  }
+];
+
+function renderQuiz(quizArr, missionNum, nextMission) {
+  let idx = 0, correctCount = 0;
+  window.__quizState = { idx, correctCount, quizArr, missionNum };
+
+  function drawQ() {
+    const st = window.__quizState;
+    if (st.idx >= st.quizArr.length) {
+      // selesai
+      if (st.correctCount === st.quizArr.length) completeMission(missionNum, 40);
+      else {
+        toast(`Skor ${st.correctCount}/${st.quizArr.length}. Perlu semua benar untuk lanjut!`, true);
+        setTimeout(()=> MISSIONS[missionNum-1].render(), 1500);
+      }
+      return;
+    }
+    const q = st.quizArr[st.idx];
+    missionShell(`
+      <div style="display:flex;justify-content:space-between;font-size:.85rem;color:#8fb6d6;margin-bottom:8px">
+        <span>Soal ${st.idx+1}/${st.quizArr.length}</span>
+        <span>✔ Benar: ${st.correctCount}</span>
+      </div>
+      <p style="font-size:1rem;line-height:1.6;margin:12px 0">${q.q}</p>
+      <div class="options">
+        ${q.opts.map((o,i)=>`<button class="option" onclick="answerQuiz(${i})">${String.fromCharCode(65+i)}. ${o}</button>`).join("")}
+      </div>
+      <div class="feedback" id="fb"></div>
+    `, missionNum);
+    window.__currentQ = q;
+  }
+  window.drawQuiz = drawQ;
+  drawQ();
+}
+
+MISSIONS[4].render = function() { renderQuiz(QUIZ5, 5, 6); };
+MISSIONS[5].render = function() { renderQuiz(QUIZ6, 6, null); };
+
+function answerQuiz(i) {
+  const q = window.__currentQ;
+  const opts = document.querySelectorAll(".option");
+  opts.forEach(o => o.style.pointerEvents = "none");
+  const fb = $("#fb");
+  if (i === q.ans) {
+    opts[i].classList.add("correct");
+    fb.className = "feedback ok show";
+    fb.innerHTML = "✅ <b>Benar!</b> " + q.exp;
+    window.__quizState.correctCount++;
+    addScore(20);
+  } else {
+    opts[i].classList.add("wrong");
+    opts[q.ans].classList.add("correct");
+    fb.className = "feedback no show";
+    fb.innerHTML = "❌ <b>Belum tepat.</b> " + q.exp;
+    loseLife();
+  }
+  setTimeout(() => {
+    window.__quizState.idx++;
+    if (window.__quizState.idx < window.__quizState.quizArr.length) window.drawQuiz();
+    else if (game.lives > 0) {
+      if (window.__quizState.correctCount === window.__quizState.quizArr.length) completeMission(window.__quizState.missionNum, 40);
+      else {
+        toast("Beberapa jawaban salah, ulangi misi ini.", true);
+        setTimeout(()=> MISSIONS[window.__quizState.missionNum-1].render(), 1500);
+      }
+    }
+  }, 2200);
+}
+
+/* ============================================================
+   SERTIFIKAT
+   ============================================================ */
+function showCertificate() {
+  const gelar = game.score >= 400 ? "GENETIC MASTER 🏆" :
+                game.score >= 300 ? "SENIOR RESEARCHER 🥇" :
+                game.score >= 200 ? "JUNIOR RESEARCHER 🥈" : "LAB ASSISTANT 🥉";
+  gameArea().innerHTML = `
+    <div class="panel">
+      <div class="certificate">
+        <div class="medal">🧬</div>
+        <h2>SERTIFIKAT KELULUSAN</h2>
+        <p style="color:#8fb6d6">Genetic Quest: The Mendel Challenge</p>
+        <div class="name">${game.playerName || "Peneliti Muda"}</div>
+        <p>Telah berhasil menyelesaikan seluruh 6 misi</p>
+        <p style="font-size:1.3rem;font-weight:800;color:#4fd1ff;margin:14px 0">${gelar}</p>
+        <p>Skor Akhir: <b style="color:#9b6dff;font-size:1.2rem">${game.score}</b> poin</p>
+        <p class="muted" style="margin-top:14px">"Decode the Genes, Discover the Inheritance!"</p>
+      </div>
+      <div class="btn-row" style="justify-content:center;margin-top:20px">
+        <button class="btn" onclick="renderMenu()">← Kembali ke Menu</button>
+        <button class="btn ghost" onclick="resetGame()">🔄 Main Lagi</button>
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function init() {
+  // Input nama (opsional)
+  gameArea().innerHTML = `
+    <div class="panel center">
+      <h2>🧬 Masuk ke Laboratorium</h2>
+      <p style="margin:14px 0">Siapa nama peneliti muda kita?</p>
+      <input id="nameInput" placeholder="Tulis namamu..." 
+        style="padding:12px 18px;border-radius:10px;border:2px solid #4fd1ff55;background:#0a1c30;color:#e8f4ff;font-size:1rem;width:min(300px,90%);text-align:center">
+      <div class="btn-row" style="justify-content:center">
+        <button class="btn" onclick="startGame()">🚀 Mulai Petualangan</button>
+      </div>
+    </div>`;
+  setTimeout(()=> { const el = $("#nameInput"); if (el) el.focus(); }, 100);
+}
+function startGame() {
+  const n = ($("#nameInput").value || "").trim();
+  game.playerName = n || "Peneliti Muda";
+  updateStatus();
+  renderMenu();
+}
+
+// dukungan tombol Enter di input nama
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.id === "nameInput") startGame();
+});
+
+init();
+</script>
+</body>
+</html>
